@@ -4718,7 +4718,7 @@ impl AppWindow {
             Request::Run { name, args } => self.run(&name, args, window, cx),
             Request::OpenOverlay { id, spec } => self.open_overlay(id, spec, window, cx),
             Request::CloseOverlay { id } => self.close_overlay(&id, window, cx),
-            Request::SetWindowTitle(title) => window.set_window_title(title.as_deref().unwrap_or("Herdr")),
+            Request::SetWindowTitle(title) => window.set_window_title(&title.unwrap_or_else(crate::session::window_title)),
             Request::SetBadge(text) => crate::badge::set(text.as_deref()),
             Request::SystemNotify(notification) => cx.show_system_notification(notification),
             Request::WithdrawSystemNotification(tag) => cx.dismiss_system_notification(&tag).detach(),
@@ -4770,6 +4770,7 @@ impl AppWindow {
                 "tab": self.model.active_tab().map(|c| c.id.clone()),
                 "focused_pane": self.focused_pane,
                 "layout": self.layout_name,
+                "session": crate::session::name(),
                 "agent": self.shown_agent(),
                 "floats": self.float_status(),
                 "overlays": self.overlays.iter().map(|o| match &o.layout {

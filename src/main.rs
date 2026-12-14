@@ -28,6 +28,7 @@ mod mod_files;
 mod process_cwd;
 mod programs;
 mod remote_shell;
+mod session;
 mod settings;
 mod setup;
 mod sound;
@@ -50,6 +51,7 @@ herdr-app: the Herdr desktop app. With no arguments it opens the window.
 
 Usage:
   herdr-app                        open the window
+  herdr-app --session <name>       open it on that herdr-core session
   herdr-app ls                     spaces, their tabs and terminals, in the open window
   herdr-app do <command> [args]    run a command: --name api --argv '[\"pi\"]', or one JSON object
   herdr-app feedback <text>        draft feedback for the person to review and send
@@ -65,6 +67,8 @@ window closes. `hc --help`: start, read, wait on and talk to terminals and
 agents. The app shows them and arranges them in spaces and tabs.
 
 Home: ~/.config/herdr-app (HERDR_APP_HOME picks another).
+Session: herdr-core's default (--session, `session` in settings.json or
+HC_SESSION picks another; one window per home, so give it its own home).
 ";
 
 /// The folder tests put their scratch data in: `HERDR_TEST_TMPDIR` if set, else /var/tmp.
@@ -105,12 +109,21 @@ fn prepare_wsl_check() -> Result<(), String> {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
+    let mut args: Vec<String> = std::env::args().collect();
     #[cfg(target_os = "macos")]
     macos_check::startup(&args);
+    // Before the console: `--session <name>` is a bare launch, and a window must not die with the terminal that opened it.
+    let flag = session::take_flag(&mut args);
     #[cfg(windows)]
     if args.len() > 1 {
         attach_console();
+    }
+    match flag {
+        Ok(flag) => session::init(flag),
+        Err(error) => {
+            eprint!("herdr-app: {error}\n\n{HELP}");
+            std::process::exit(2);
+        }
     }
     // `herdr-app check <mod>` / `herdr-app types <mod>`: gpui-shell's own checker, with Herdr's module installed.
     if matches!(args.get(1).map(String::as_str), Some("check" | "types")) {
@@ -269,7 +282,7 @@ pub fn open_main(core: std::sync::Arc<hc::Core>, requests: async_channel::Receiv
                 // macOS: always see-through, so a layout can draw its own title bar
                 // live; the app drags the window (window/titlebar.rs).
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Herdr".into()),
+                    title: Some(session::window_title().into()),
                     // Windows: hidden for good (it can't change live); the app draws it.
                     appears_transparent: cfg!(any(target_os = "macos", windows)),
                     traffic_light_position: cfg!(target_os = "macos").then(|| point(px(12.0), px(7.0))),
