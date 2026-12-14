@@ -930,7 +930,7 @@ From a shell:
 herdr-app do tab.new --name "fix login" --argv '["claude"]' --task "look at the login bug"
 herdr-app do pane.split:right
 herdr-app ls          # spaces, their tabs and terminals (sub-agents under their parent)
-herdr-app status      # what's on screen: layout, focus, overlays, zoom, errors from files and mods
+herdr-app status      # what's on screen: layout, focus, overlays, zoom, session, errors from files and mods
 herdr-app commands    # every command and its arguments
 ```
 
@@ -967,6 +967,15 @@ What's about the user, never a look:
   then Restart (or run `app.restart`). The app and `appHome()` stay on Windows.
   Setup can install `hc` in the distro or continue without WSL. Herdr keeps the
   distro running after the window closes and releases it when you switch environments.
+- `session`: the herdr-core session this home's window uses, when it isn't the
+  core's default one. `herdr-app --session <name>` and `HC_SESSION` win over this
+  key, the flag first. Read when Herdr is opened: a restart from inside the app
+  (`app.restart`, an update) keeps the session the window is on, so quit and
+  reopen after changing it. Still one window per home, so a second session gets
+  its own home:
+  `HERDR_APP_HOME=~/.config/herdr-work herdr-app --session work`. A named session
+  shows in the window title, `Herdr (work)`, and as `session` in `herdr-app status`
+  (`null` when none was named).
 - `worktrees`: `{ "directory": "~/Developer/worktrees" }` sets where the shipped
   New worktree dialog creates checkouts: `<directory>/<repo>/<branch>` (branch
   slashes become dashes). Default: `~/.herdr/worktrees`. Use an absolute path or
@@ -1492,8 +1501,8 @@ All of it is in `herdr.d.ts`. In short:
   Files and Changes coalesce watch events and poll while the window is focused.
   Polling starts at 10 seconds, and both kinds of refresh wait longer after slow Git scans.
 - Window title: `setWindowTitle(title)` sets the OS window's title, which window switchers,
-  taskbars and time trackers read. The last call wins; `null` restores `Herdr`. Call it when the
-  title changes, not on every render.
+  taskbars and time trackers read. The last call wins; `null` restores `Herdr` (`Herdr (work)` on
+  a named session). Call it when the title changes, not on every render.
 - App icon badge: `setBadge(text)` puts `text` on the app's Dock icon (macOS; other platforms
   ignore it), e.g. `setBadge(blocked ? String(blocked) : null)`. The last call wins; `null` or `""`
   clears it.

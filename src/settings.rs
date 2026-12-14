@@ -378,6 +378,9 @@ pub struct Person {
     /// Windows only: the WSL distribution that runs "This computer" (wsl.rs).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wsl: Option<String>,
+    /// The herdr-core session this home's window uses (session.rs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
     /// Fonts for layouts that don't set their own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
@@ -491,6 +494,7 @@ impl Default for Person {
             notifications: NotificationDelivery::default(),
             core: None,
             wsl: None,
+            session: None,
             font: None,
             font_size: None,
             font_weight: None,
@@ -836,6 +840,11 @@ fn read_updates_setting(path: &std::path::Path) -> Option<UpdateMode> {
         Some(value) => UpdateMode::deserialize(value).ok(),
         None => Some(UpdateMode::Auto),
     }
+}
+
+/// settings.json's own `session`, read on its own so that a problem in another key doesn't hide it.
+pub fn session_setting() -> Option<String> {
+    raw_setting("session")
 }
 
 fn raw_setting<T: serde::de::DeserializeOwned>(key: &str) -> Option<T> {
@@ -1359,7 +1368,7 @@ mod tests {
     /// settings.json key.
     #[test]
     fn the_guide_explains_every_setting() {
-        let all = Person { core: Some(String::new()), wsl: Some(String::new()), font: Some(String::new()), font_size: Some(1.0), font_weight: Some(400), font_weight_bold: Some(700), ui_font: Some(String::new()), telemetry: false, clipboard_write: false, copy_on_select: false, appearance: Appearance::Light, updates: UpdateMode::Off, notifications: NotificationDelivery::System, theme: Some(crate::layout::ThemeChoice::One(String::new())), colors: [("text".into(), String::new())].into(), layouts: serde_json::json!({"example":{"compact":true}}), ..Person::default() };
+        let all = Person { core: Some(String::new()), wsl: Some(String::new()), session: Some(String::new()), font: Some(String::new()), font_size: Some(1.0), font_weight: Some(400), font_weight_bold: Some(700), ui_font: Some(String::new()), telemetry: false, clipboard_write: false, copy_on_select: false, appearance: Appearance::Light, updates: UpdateMode::Off, notifications: NotificationDelivery::System, theme: Some(crate::layout::ThemeChoice::One(String::new())), colors: [("text".into(), String::new())].into(), layouts: serde_json::json!({"example":{"compact":true}}), ..Person::default() };
         let keys: Vec<String> = serde_json::to_value(&all).unwrap().as_object().unwrap().keys().cloned().collect();
         let guide = include_str!("../defaults/AGENTS.md");
         let section = guide.split("## The person").nth(1).and_then(|s| s.split("\n## ").next()).unwrap_or_default();
