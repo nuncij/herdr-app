@@ -1,8 +1,8 @@
 //! Which herdr-core session this app talks to. `hc` reads `HC_SESSION`, so the
 //! choice goes into this process's environment once at start: the core
 //! connection, mods' `hc` calls, WSL (wsl.rs forwards it) and an app restarted
-//! as a child of this one inherit it. One window per home still holds: a session
-//! gets its own home.
+//! as a child of this one inherit it, so a restart keeps the window's session.
+//! One window per home still holds: a session gets its own home.
 
 use std::sync::OnceLock;
 
@@ -23,18 +23,16 @@ pub fn take_flag(args: &mut Vec<String>) -> Result<Option<String>, String> {
     Ok(Some(name))
 }
 
-/// The flag wins, then settings.json's `session`, then an inherited `HC_SESSION`.
-/// The setting comes before the environment because a restarted app inherits
-/// the session it ran on: a changed setting must still win there.
-fn choose(flag: Option<String>, setting: Option<String>, env: Option<String>) -> Option<String> {
+/// The flag wins, then `HC_SESSION`, then settings.json's `session`.
+fn choose(flag: Option<String>, env: Option<String>, setting: impl FnOnce() -> Option<String>) -> Option<String> {
     let named = |name: Option<String>| name.map(|n| n.trim().to_owned()).filter(|n| !n.is_empty());
-    flag.or_else(|| named(setting)).or_else(|| named(env))
+    flag.or_else(|| named(env)).or_else(|| named(setting()))
 }
 
 /// Settles the session for this process. Call once at start, before any thread reads the environment.
 pub fn init(flag: Option<String>) {
     let env = std::env::var("HC_SESSION").ok();
-    let name = choose(flag, crate::settings::session_setting(), env.clone());
+    let name = choose(flag, env.clone(), crate::settings::session_setting);
     if let Some(name) = &name
         && env.as_deref().map(str::trim) != Some(name.as_str())
     {
@@ -85,12 +83,30 @@ mod tests {
     }
 
     #[test]
-    fn the_flag_wins_over_settings_and_settings_over_the_environment() {
+    fn the_flag_wins_over_the_environment_and_the_environment_over_settings() {
         let some = |s: &str| Some(s.to_owned());
-        assert_eq!(choose(some("flag"), some("setting"), some("env")), some("flag"));
-        assert_eq!(choose(None, some(" setting "), some("env")), some("setting"));
-        assert_eq!(choose(None, some(" "), some(" env ")), some("env"));
-        assert_eq!(choose(None, None, some("")), None);
+        assert_eq!(choose(some("flag"), some("env"), || some("setting")), some("flag"));
+        assert_eq!(choose(None, some(" env "), || some("setting")), some("env"));
+        assert_eq!(choose(None, some(" "), || some(" setting ")), some("setting"));
+        assert_eq!(choose(None, None, || some("")), None);
+    }
+
+    /// In a child process: `init` changes the environment for good.
+    #[test]
+    fn a_chosen_session_reaches_the_programs_the_app_starts() {
+        const CHILD: &str = "HERDR_TEST_SESSION_INIT";
+        if std::env::var_os(CHILD).is_none() {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "session::tests::a_chosen_session_reaches_the_programs_the_app_starts", "--nocapture"])
+                .env(CHILD, "1").env("HC_SESSION", "inherited").output().unwrap();
+            assert!(output.status.success(), "{}\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+            return;
+        }
+        init(Some("work".into()));
+        assert_eq!((name(), window_title().as_str()), (Some("work"), "Herdr (work)"));
+        let (shell, echo) = if cfg!(windows) { ("cmd", ["/c", "echo %HC_SESSION%"]) } else { ("sh", ["-c", "echo \"$HC_SESSION\""]) };
+        let output = crate::spawn::command(shell).args(echo).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "work");
     }
 
     #[test]

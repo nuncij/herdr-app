@@ -204,9 +204,9 @@ those files or the generated guide. The app rewrites them on start.
   space's machine. Read on dialog open; existing checkouts stay put. No clones
   needed, and the app does not read the TUI's config.toml.
 - The window uses herdr-core's default session. `herdr-app --session <name>`,
-  `session` in settings.json or `HC_SESSION` picks another at start, in that
-  order; `status` reports it as `session`. One window per home: another session
-  needs its own `HERDR_APP_HOME`.
+  `HC_SESSION` or `session` in settings.json picks another when Herdr is opened,
+  in that order; a restart from inside the app keeps it. `status` reports it as
+  `session`. One window per home: another session needs its own `HERDR_APP_HOME`.
 - Mods live in `mods/<name>/` with `main.js` for a view or `link.js` for
   Ctrl/Cmd-clicked terminal links. They are trusted JavaScript with command
   and network access. `mod.json` declares link rules. A personal layout's

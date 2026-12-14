@@ -968,10 +968,11 @@ What's about the user, never a look:
   Setup can install `hc` in the distro or continue without WSL. Herdr keeps the
   distro running after the window closes and releases it when you switch environments.
 - `session`: the herdr-core session this home's window uses, when it isn't the
-  core's default one. Read at start, so change it and restart (`app.restart`).
-  `herdr-app --session <name>` wins over this key for that start; `HC_SESSION`
-  counts only when neither is given. Still one window per home, so a second
-  session gets its own home:
+  core's default one. `herdr-app --session <name>` and `HC_SESSION` win over this
+  key, the flag first. Read when Herdr is opened: a restart from inside the app
+  (`app.restart`, an update) keeps the session the window is on, so quit and
+  reopen after changing it. Still one window per home, so a second session gets
+  its own home:
   `HERDR_APP_HOME=~/.config/herdr-work herdr-app --session work`. A named session
   shows in the window title, `Herdr (work)`, and as `session` in `herdr-app status`
   (`null` when none was named).

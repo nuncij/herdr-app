@@ -67,8 +67,8 @@ window closes. `hc --help`: start, read, wait on and talk to terminals and
 agents. The app shows them and arranges them in spaces and tabs.
 
 Home: ~/.config/herdr-app (HERDR_APP_HOME picks another).
-Session: herdr-core's default (--session, `session` in settings.json or
-HC_SESSION picks another; one window per home, so give it its own home).
+Session: herdr-core's default (--session, HC_SESSION or `session` in
+settings.json picks another; one window per home, so give it its own home).
 ";
 
 /// The folder tests put their scratch data in: `HERDR_TEST_TMPDIR` if set, else /var/tmp.
